@@ -1,102 +1,44 @@
-/*
- * Copyright 2023 Ari Adari
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package com.gomilkyway.profile.adari.configs;
-
+import java.util.Arrays;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.web.SecurityFilterChain;
-
-import com.gomilkyway.profile.adari.handlers.CustomAccessDeniedHandler;
-
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import static org.springframework.security.config.Customizer.withDefaults;
-import com.gomilkyway.profile.adari.user.UserRole;
-import com.gomilkyway.profile.adari.user.UserService;
-
-/**
- * Configuration class for Spring Security
- * 
- */
 
 @Configuration
-@EnableWebSecurity
 public class WebSecurityConfig {
-
-    private final UserService userService;
-
-    public WebSecurityConfig(UserService userService) {
-        this.userService = userService;
-    } 
-
-	/**
-	 * Configure the security filter chain
-	 * 
-	 * @param http
-	 * 		  the http security
-	 * @return SecurityFilterChain
-	 * @throws Exception
-	 */
-	@Bean
-	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception{
-        http
-                .userDetailsService(userService)
-                .authorizeHttpRequests(requests -> requests
-                                .requestMatchers("/admin/**").hasAuthority(UserRole.ADMIN.name())
-                                .requestMatchers("/members/**").authenticated()
-                                .requestMatchers(
-                                        "/",
-                                        "/favicon.ico",
-                                        "/logom.png",
-                                        "/error",
-                                        "/css/**",
-                                        "/js/**",
-                                        "/images/**",
-                                        "/index.html",
-                                        "/resources/**",
-                                        "/get/**",
-                                        "/main/**",
-                                        "/front/**",
-                                        "/uimages/**",
-                                        "/webjars/**",
-                                        "/font/**",
-                                        "/register",
-                                        "/login",
-                                        "/home",
-                                        "/status",
-                                        "/assets/**"
-                                ).permitAll()
-                                .anyRequest().denyAll()
-
-                )
-
-                .formLogin(form -> form
-                                .loginPage("/login")
-                                .usernameParameter("username")
-                                .passwordParameter("password")
-                )
-                .csrf(withDefaults())
-                .exceptionHandling(handling -> handling.accessDeniedHandler(new CustomAccessDeniedHandler("redirect:/?accessDenied")))
-
-			;
-		
-		return http.build();
-
-	}
-
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http.cors(withDefaults()).csrf(withDefaults())
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/admin/**", "/newadmin/**").hasAuthority("ADMIN")
+                .requestMatchers("/members", "/members/**").authenticated()
+                .requestMatchers("/register", "/allusers", "/actuator/**").denyAll()
+                .requestMatchers(HttpMethod.GET, "/", "/login", "/error", "/status", "/get/allpages", "/uimages/**", "/main/**", "/webjars/**", "/css/**", "/js/**", "/images/**", "/favicon.ico", "/assets/**", "/font/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/login").permitAll()
+                .anyRequest().denyAll())
+            .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/admin/", false))
+            .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout"))
+            .headers(headers -> headers.frameOptions(frame -> frame.deny())
+                .contentTypeOptions(withDefaults()).referrerPolicy(ref -> ref.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)));
+        return http.build();
+    }
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(@Value("${ariadari.allowed-origins}") String origins) {
+        CorsConfiguration c = new CorsConfiguration();
+        c.setAllowedOrigins(Arrays.stream(origins.split(",")).map(String::trim).toList());
+        c.setAllowedMethods(List.of("GET", "HEAD", "OPTIONS"));
+        c.setAllowedHeaders(List.of("Content-Type", "Accept"));
+        c.setAllowCredentials(false); c.setMaxAge(600L);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/get/**", c); source.registerCorsConfiguration("/uimages/**", c);
+        return source;
+    }
 }

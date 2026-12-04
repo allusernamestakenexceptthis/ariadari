@@ -30,10 +30,10 @@ public class PageController {
         this.pageService = pageService;
     }
 
-    @CrossOrigin(origins = {"http://localhost:8080", "http://localhost:8082", "http://localhost:8086"})
+    
     @GetMapping(path = "/get/allpages", produces = "application/json")
-    public @ResponseBody Iterable<Page> getPublishedPages() {
-        return pageService.getPublishedPages();
+    public @ResponseBody java.util.List<PublicPage> getPublishedPages() {
+        return java.util.stream.StreamSupport.stream(pageService.getPublishedPages().spliterator(), false).map(PublicPage::from).toList();
     }
 
 }

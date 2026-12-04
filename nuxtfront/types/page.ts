@@ -1,14 +1,1 @@
-
-export type Page = {
-    content: string
-    created: string
-    createdBy: string
-    createdDate: string
-    excerpt: string
-    id: number
-    modifiedBy: string
-    modifiedDate: string
-    published: boolean
-    slug: string
-    title: string
-}
+export type Page = { id: number; title: string; content: string; slug: string; excerpt: string }

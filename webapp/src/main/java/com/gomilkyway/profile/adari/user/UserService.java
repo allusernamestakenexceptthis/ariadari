@@ -196,6 +196,8 @@ public class UserService implements UserDetailsService{
      * @return UserDTO
      */
     public UserDTO registerNewUser(UserDTO user) {
+        user.setId(null);
+        user.setRoles(java.util.Set.of(UserRole.READER));
         User userEntity = getUserFromDTO(user);
         registerNewUser(userEntity);
         return getDTOFromUser(userEntity);

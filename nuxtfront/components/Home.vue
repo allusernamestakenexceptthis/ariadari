@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
+import DOMPurify from 'isomorphic-dompurify'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
@@ -14,10 +15,10 @@ const ctx = ref<any>(null)
 const main = ref()
 
 const config = useRuntimeConfig();
-const API_URL = config.public.API_URL;
+const API_URL = config.public.apiBase;
 
 function processPageContent(content: string) {
-  return content.replaceAll(`../../../uimages`, API_URL + '/uimages');
+  return DOMPurify.sanitize(String(content || '').replaceAll('../../../uimages', API_URL + '/uimages'), { USE_PROFILES: { html: true }, FORBID_TAGS: ['style', 'form', 'input', 'iframe'], FORBID_ATTR: ['style'] });
 }
 
 onMounted(() => {
@@ -53,6 +54,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main ref="main" class="w-full text-left">
+    <p v-if="store.unavailable" role="status" class="mx-auto max-w-3xl p-8">The portfolio content is temporarily unavailable. Please try again shortly.</p>
     <template v-for="(page, indx) in pages" :key="page.id">
       <section :id="page.slug">
         <h2

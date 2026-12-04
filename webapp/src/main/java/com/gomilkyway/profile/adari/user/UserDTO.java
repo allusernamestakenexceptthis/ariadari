@@ -49,8 +49,12 @@ public class UserDTO {
 	private String email;
 
 	@ValidPassword
-	private String password;
+	@ToString.Exclude
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String password;
 
+    @ToString.Exclude
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String confirmPassword;
 
     private Set<UserRole> roles;

@@ -1,135 +1,50 @@
-/*
- * Copyright 2023 Ari Adari
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
 package com.gomilkyway.profile.adari.files;
-
-import org.springframework.stereotype.Service;
-import org.springframework.util.Assert;
-import org.springframework.util.DigestUtils;
-import org.springframework.util.ResourceUtils;
-
-import java.io.File;
+import java.awt.image.BufferedImage;
+import java.io.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Optional;
-import java.util.Random;
-
+import java.nio.file.*;
+import java.util.UUID;
+import javax.imageio.ImageIO;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
-
 @Service
 public class FiledbService {
-
-    public static final String IMAGE_UPLOAD_DIR = "uploads";
-    
-    private final FiledbRepository filedbRepository;
-
-    public FiledbService(FiledbRepository filedbRepository) {
-        this.filedbRepository = filedbRepository;
+    private final FiledbRepository repository;
+    private final Path directory;
+    public FiledbService(FiledbRepository repository, @Value("${ariadari.upload-dir}") String uploadDir) {
+        this.repository=repository; this.directory=Path.of(uploadDir).toAbsolutePath().normalize();
     }
-
-    public Filedb saveFile(Filedb filedb) {
-        return filedbRepository.save(filedb);
-    }
-
+    public Filedb saveFile(Filedb file) { return repository.save(file); }
     public Filedb getFile(String name) {
-        Optional<Filedb> file = filedbRepository.findByName(name);
-        if (file.isPresent()) {
-            return file.get();
-        } else {
-            return null;
+        return repository.findByName(name).orElseGet(() -> repository.findByName(URLEncoder.encode(name,StandardCharsets.UTF_8)).orElse(null));
+    }
+    public Path resolveStoredFile(String name) {
+        if (name==null || !name.matches("[a-fA-F0-9]{32}")) throw new IllegalArgumentException("Invalid stored name");
+        Path path=directory.resolve(name).normalize();
+        if (!path.startsWith(directory) || Files.isSymbolicLink(path)) throw new IllegalArgumentException("Invalid path");
+        return path;
+    }
+    public boolean isFileValidImage(MultipartFile file) { return file!=null && !file.isEmpty() && file.getSize()<=10L*1024*1024; }
+    public String uploadImageAndSave(MultipartFile file) throws IOException {
+        if (!isFileValidImage(file)) throw new IllegalArgumentException("Invalid image size");
+        try (var input=ImageIO.createImageInputStream(new ByteArrayInputStream(file.getBytes()))) {
+            var readers=ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) throw new IllegalArgumentException("Unsupported image");
+            var reader=readers.next();
+            try {
+                reader.setInput(input); String format=reader.getFormatName().toLowerCase();
+                if (!format.equals("png") && !format.equals("jpeg")) throw new IllegalArgumentException("PNG or JPEG required");
+                if ((long)reader.getWidth(0)*reader.getHeight(0)>16_000_000L) throw new IllegalArgumentException("Image dimensions too large");
+                BufferedImage image=reader.read(0);var encoded=new ByteArrayOutputStream();
+                if (!ImageIO.write(image,format,encoded) || encoded.size()>10*1024*1024) throw new IllegalArgumentException("Invalid image");
+                String name=UUID.randomUUID().toString().replace("-","");Files.createDirectories(directory);Path path=resolveStoredFile(name);
+                Files.write(path,encoded.toByteArray(),StandardOpenOption.CREATE_NEW);
+                Filedb record=new Filedb();record.setName(name+(format.equals("png")?".png":".jpg"));record.setServerFileName(name);record.setType("image/"+format);
+                try { repository.save(record); } catch(RuntimeException e) { Files.deleteIfExists(path);throw e; }
+                return "/uimages/"+record.getName();
+            } finally { reader.dispose(); }
         }
     }
-
-    public Boolean isFileValidImage(MultipartFile file) {
-        String contentType = file.getContentType();
-        if (contentType == null){
-            return false;
-        }
-
-        switch (contentType.toLowerCase()) {
-            case "image/jpg":
-            case "image/jpeg":
-            case "image/png":
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    public String uploadImageAndSave(MultipartFile file) throws Exception{
-        String fileName = "";
-        try {
-            fileName = uploadImage(file);
-            Assert.isTrue(!fileName.isEmpty(), "Error uploading file");
-        } catch (Exception e) {
-            throw new Exception(e.getMessage());
-        }
-        
-        
-
-        String urlName = URLEncoder.encode(System.currentTimeMillis() + fileName.substring(2, 5) + "-" + file.getOriginalFilename(), StandardCharsets.UTF_8.toString());
-        Filedb filedb = new Filedb();
-        filedb.setName(urlName);
-        filedb.setServerFileName(fileName);
-        filedb.setType(file.getContentType());
-        filedbRepository.save(filedb);
-        return "/uimages/" + urlName;
-    }
-
-    public String uploadImage(MultipartFile file) throws Exception{
-
-        String fileName = file.getOriginalFilename();
-
-        if (!isFileValidImage(file)) {
-            throw new Exception("Invalid file type");
-        }
-        
-
-        fileName = System.currentTimeMillis() + fileName;
-        Random random = new Random(System.currentTimeMillis() + new Random().nextInt());
-        Long extraSalt= random.nextLong();
-        
-        fileName += extraSalt.toString().substring(0, 5);
-        fileName = DigestUtils.md5DigestAsHex(fileName.getBytes());
-
-        File resource = ResourceUtils.getFile("classpath:application.properties");
-        String filePath = resource.getParentFile().getAbsolutePath();
-        
-        File directory = new File(Paths.get(filePath, IMAGE_UPLOAD_DIR).toString());
-        
-        if (!directory.exists()) {
-            directory.mkdirs();
-        }
-
-        Path fileNameAndPath = Paths.get(directory.toString(), fileName);
-
-        if (Files.exists(fileNameAndPath)) {
-            return fileName;
-        }
-
-        try {
-            Files.copy(file.getInputStream(), fileNameAndPath);
-        } catch (Exception e) {
-            throw new Exception("Error uploading file");
-        }
-
-        return fileName;
-    }
-
 }

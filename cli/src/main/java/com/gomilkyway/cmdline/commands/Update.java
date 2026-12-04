@@ -73,6 +73,8 @@ public class Update implements Callable<Integer> {
     @Override
     public Integer call() throws Exception {
 
+        if (password != null && password.length > 0) throw new IllegalArgumentException("Use -p without a value for a private interactive password prompt");
+
         if (username == null && email == null && addRole == null && removeRole == null && password == null && name == null) {
             throw new IllegalArgumentException("No parameters specified.");
         }

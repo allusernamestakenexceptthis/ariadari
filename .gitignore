@@ -37,3 +37,14 @@ out/
 ### VS Code ###
 .vscode/
 .env.properties
+
+# Never publish deployment credentials, archives, database dumps or uploaded data.
+.env
+.env.*
+!.env.example
+*.private.*
+*.sql
+*.sql.gz
+*.key
+*.pem
+uploads/

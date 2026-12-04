@@ -1,98 +1,30 @@
-plugins {
-    id 'war'
-}
-
-war {
-    archiveBaseName = 'ariadari'
-    archiveVersion = '1.0.0'
-    archiveFileName = archiveBaseName.get() + ".war"
-    // Other configuration options for the WAR file...
-}
-
-sourceSets {
-    main {
-        java {
-            srcDirs = ['src/main/java']
-        }
-        resources {
-            srcDirs = ['src/main/resources']
-        }
-    }
-    test {
-        java {
-            srcDirs = ['src/test/java']
-        }
-        resources {
-            srcDirs = ['src/test/resources']
-        }
-    }
-}
-
 dependencies {
-    implementation 'nz.net.ultraq.thymeleaf:thymeleaf-layout-dialect:3.2.0'
-
-    //  Webjars
-    implementation 'org.webjars:jquery:3.6.0'
-    implementation 'org.webjars:bootstrap:5.2.0'
-    implementation 'org.webjars.npm:bootstrap-icons:1.10.3'
-    implementation "org.webjars.npm:tinymce:6.3.1"
-    implementation 'org.webjars:webjars-locator-core:0.52'
-
-    // Utilities
-    //  Password validation
-    implementation 'org.passay:passay:1.6.2'
-    //  Mapstruct
-    implementation 'org.mapstruct:mapstruct:1.5.3.Final'
-    // HTML Cleaner
-    implementation 'net.sourceforge.htmlcleaner:htmlcleaner:2.27'
-
-	//  Temporary explicit version to fix Thymeleaf bug
-	implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6:3.1.1.RELEASE'
-	implementation 'org.springframework.security:spring-security-test'
-
-    //development
-	developmentOnly 'org.springframework.boot:spring-boot-devtools'
-    developmentOnly 'org.springframework.boot:spring-boot-starter-actuator'
-	providedRuntime 'org.springframework.boot:spring-boot-starter-tomcat'
-	runtimeOnly 'com.mysql:mysql-connector-j'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'nz.net.ultraq.thymeleaf:thymeleaf-layout-dialect:4.0.1'
+    implementation 'org.webjars:jquery:4.1.0'
+    implementation 'org.webjars:bootstrap:5.3.8'
+    implementation 'org.webjars.npm:bootstrap-icons:1.13.1'
+    implementation 'org.webjars.npm:tinymce:8.11.0'
+    implementation 'org.webjars:webjars-locator-lite:1.1.5'
+    implementation 'org.passay:passay:2.0.0'
+    implementation 'org.mapstruct:mapstruct:1.6.3'
+    implementation 'com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20261110.1'
+    implementation 'org.jsoup:jsoup:1.24.1'
+    implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
+    runtimeOnly 'com.mysql:mysql-connector-j'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testRuntimeOnly 'com.h2database:h2'
 }
+tasks.named('processResources') { exclude 'static/front/**', 'static/newadmin/**', 'scripts/**' }
+bootJar { archiveFileName = 'ariadari.jar' }
+jar { enabled = true; archiveClassifier = 'plain' }
 
-// Copy scripts directory to build
-processResources {
-    duplicatesStrategy = DuplicatesStrategy.INCLUDE
-
-    from('src/main/resources/scripts') {
-        include '**'
+tasks.register('runtimeInventory') {
+    doLast {
+        def modules = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.collect {
+            [name: "${it.moduleVersion.id.group}:${it.moduleVersion.id.name}", version: it.moduleVersion.id.version]
+        }.unique()
+        file("${layout.buildDirectory.get()}/runtime-inventory.json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(modules))
     }
 }
-
-tasks.named('test') {
-	useJUnitPlatform()
-}
-
-task deleteBuild(type: Delete) {
-    delete "$buildDir/exploded"
-}
-
-task explodedWar(type: Copy, dependsOn: deleteBuild) {
-    into "$buildDir/exploded"
-    with war
-}
-
-def profiles = 'prod'
-if (project.hasProperty('dev')) {
-    profiles = 'dev'
-}
-
-bootRun {
-  args = ["--spring.profiles.active=" + profiles]
-}
-
-/*
-task createStartupScript(type: WriteProperties) {
-    outputFile = file("$buildDir/libs/run-cli.sh")
-    text = "#!/bin/sh\njava -cp \"my-cli.jar:lib/*\" com.example.prof.cli.Cli"
-    outputFile.setExecutable(true)
-}*/
-
-

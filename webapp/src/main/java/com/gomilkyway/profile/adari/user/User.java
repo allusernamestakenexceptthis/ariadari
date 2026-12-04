@@ -68,11 +68,14 @@ public class User extends AuditAbstract<String> {
 
 	@Column(columnDefinition = "VARCHAR(100) NOT NULL")
 	@Setter(value = AccessLevel.NONE)
-	private String password;
+	@ToString.Exclude
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String password;
 
 	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
 	@Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
 	private Set<UserRole> roles = new HashSet<>();
 
 	/**

@@ -53,7 +53,11 @@ public class PageService {
      * @return boolean true if saved successfully
      */
     public boolean savePage(Page page) {
-        Page savedPage = pageRepository.save(page);
+        Page target = page.getId() == null ? new Page() : pageRepository.findById(page.getId()).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
+        target.setTitle(page.getTitle()); target.setSlug(page.getSlug());
+        target.setPublished(page.isPublished());
+        target.setContent(com.gomilkyway.profile.adari.utils.SanitizingUtil.safeHtml(page.getContent()));
+        Page savedPage = pageRepository.save(target);
         return savedPage != null;
     }
 

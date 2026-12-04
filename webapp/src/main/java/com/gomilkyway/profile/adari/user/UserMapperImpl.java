@@ -32,7 +32,7 @@ public class UserMapperImpl implements UserMapper {
         userDTO.setId( user.getId() );
         userDTO.setName( user.getName() );
         userDTO.setUsername( user.getUsername() );
-        userDTO.setPassword( user.getPassword() );
+        // Password hashes are never copied back to presentation DTOs.
         userDTO.setEmail( user.getEmail() );
         userDTO.setRoles( user.getRoles() );
 

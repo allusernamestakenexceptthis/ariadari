@@ -59,6 +59,11 @@ public class AdminPageController {
     private final MessageSource messageSource;
     private final FiledbService filedbService;
 
+    @org.springframework.web.bind.annotation.InitBinder("page")
+    void bindPage(org.springframework.web.bind.WebDataBinder binder) {
+        binder.setAllowedFields("id", "title", "content", "slug", "published");
+    }
+
 
     /**
      * Get all pages from database and return them to the admin/pages.html page
@@ -94,7 +99,7 @@ public class AdminPageController {
      */
     @GetMapping(path = "/admin/pages/edit/{id}")
     public String editPage(@PathVariable Long id, Model model)  {
-        model.addAttribute("page", pageService.getPageById(id));
+        model.addAttribute("page", pageService.getPageById(id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND)));
         return "admin/pages/newOrEdit";
     }
 
@@ -139,8 +144,8 @@ public class AdminPageController {
         try {
             filename = filedbService.uploadImageAndSave(image);
         } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid image or upload failed"));
         }
 
         return ResponseEntity.ok(Map.of("location", filename));

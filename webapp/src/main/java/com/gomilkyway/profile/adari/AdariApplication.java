@@ -25,7 +25,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import com.gomilkyway.profile.adari.audit.AuditAwareImpl;
 
 @SpringBootApplication
-@EnableJpaAuditing(auditorAwareRef = "auditAware")
+
 public class AdariApplication {
 
 
@@ -37,14 +37,5 @@ public class AdariApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(AdariApplication.class, args);
 	}
-
-    /**
-     * Bean to set the auditor aware
-     * to keep track of who is doing what
-     */
-    @Bean
-    public AuditorAware<String> auditAware() {
-        return new AuditAwareImpl();
-    }
 
 }

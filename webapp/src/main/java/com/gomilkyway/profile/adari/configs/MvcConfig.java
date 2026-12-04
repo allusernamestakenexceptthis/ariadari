@@ -47,8 +47,8 @@ public class MvcConfig implements WebMvcConfigurer {
 	 */
     @Override
 	public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/").setViewName("forward:/index.html");
-        registry.addViewController("/newadmin").setViewName("forward:/newadmin/index.html");
+        registry.addRedirectViewController("/", "https://www.ariadari.com/");
+        
 		registry.addViewController("/home").setViewName("home");
 		registry.addViewController("/members").setViewName("members");
 		registry.addViewController("/login").setViewName("login");
@@ -68,7 +68,7 @@ public class MvcConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         // Serve static content from the "front" subfolder by default
-        registry.addResourceHandler("/**")
+        registry.addResourceHandler("/legacy-disabled/**")
                 .addResourceLocations("classpath:/static/front/");
                 
 

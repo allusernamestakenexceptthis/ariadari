@@ -17,7 +17,7 @@
 package com.gomilkyway.profile.adari.pages;
 
 
-import java.sql.Date;
+import java.sql.Timestamp;
 
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
@@ -65,7 +65,7 @@ public class Page extends AuditAbstract<String> {
     private String slug;
 
     @Column(columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
-    private Date created;
+    private Timestamp created;
 
     private boolean published = false;
 

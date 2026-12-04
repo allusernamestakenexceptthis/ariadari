@@ -42,13 +42,13 @@ const texts = ref([
 ])
 const currentItem = ref('')
 
-const text = computed(() => texts.value[currentTextIndex.value])
+const text = computed(() => texts.value[currentTextIndex.value] ?? { title: 'Ari Adari', subtitle: '' })
 
 const navItems = computed(() =>
-  pages.value.map((item: any) => ({
+  (Array.isArray(pages.value) ? pages.value : []).map((item: any) => ({
     ...item,
     icon: item.icon || '',
-    link: item.page_slug,
+    link: `#${item.slug}`,
     active: currentItem.value === item.path,
   })),
 )

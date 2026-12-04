@@ -33,6 +33,7 @@ import com.gomilkyway.profile.adari.user.User.LimitedUserInfo;
 import jakarta.validation.Valid;
 
 @Controller
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="ariadari.registration-enabled", havingValue="true")
 public class UserController {
 	
 	@Autowired

@@ -10,6 +10,7 @@ Use Java 21, Node 24 and pnpm 12.26.0.
 ./gradlew :webapp:test :webapp:bootJar :cli:bootJar
 cd nuxtfront
 pnpm install --frozen-lockfile
+pnpm test:sanitizer
 pnpm typecheck
 pnpm build
 pnpm audit
@@ -46,3 +47,7 @@ Preserve existing uploads and database records. Do not deploy the old WAR or com
 The CLI artifact is `cli/build/libs/adari-cli.jar`. Supply the same protected database environment. `register --password-stdin` reads a password from stdin; otherwise registration prompts interactively. Never pass passwords in command arguments, publish them in documentation, or enable public registration to create an administrator.
 
 Keep database dumps, uploads and deployment configuration in protected off-server backups. Roll back the application artifact/configuration independently of the database; no automatic schema migration is performed. Do not overwrite newer data with an old dump without an explicit recovery decision.
+
+### Vercel sanitizer compatibility
+
+`pnpm-workspace.yaml` pins jsdom 25.0.1 and its parse5 7.3.0 dependency, following the isomorphic-dompurify maintainer workaround for CommonJS/ESM loading on Vercel: https://github.com/kkomelin/isomorphic-dompurify/issues/394 . Keep this pin until the platform loader supports the newer dependency chain; removing it requires production verification. Sanitization remains enabled during SSR and in the browser. The regression test disables Node's ESM require bridge deliberately.

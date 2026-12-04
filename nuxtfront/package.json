@@ -10,7 +10,8 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "typecheck": "nuxt typecheck"
+    "typecheck": "nuxt typecheck",
+    "test:sanitizer": "node --no-experimental-require-module --test tests/sanitizer.test.cjs"
   },
   "devDependencies": {
     "nuxt": "4.7.1",

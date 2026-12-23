@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.2.0' apply false
+    id 'org.springframework.boot' version '4.2.1' apply false
 }
 allprojects {
     group = 'com.gomilkyway'
